@@ -2,81 +2,107 @@ import streamlit as st
 import pandas as pd
 import altair as alt
 
-# Configuración inicial de la página
 st.set_page_config(
     page_title="Inventario Ropa Orgánica",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# Función con caché para cargar y limpiar el inventario con Pandas
-@st.cache_data
-def cargar_y_limpiar_datos(ruta_csv):
-    df = pd.read_csv(ruta_csv)
 
-    # 1. Limpieza de texto: eliminar espacios extra y estandarizar mayúsculas
+def calcular_metricas_inventario(df_base: pd.DataFrame) -> pd.DataFrame:
+    df = df_base.copy()
+
     df["categoria"] = df["categoria"].astype(str).str.strip().str.title()
     df["color"] = df["color"].astype(str).str.strip().str.title()
     df["producto"] = df["producto"].astype(str).str.strip()
 
-    # 2. Manejo de valores nulos y conversión de tipos
     df["stock_actual"] = pd.to_numeric(df["stock_actual"], errors="coerce").fillna(0).astype(int)
     df["stock_minimo"] = pd.to_numeric(df["stock_minimo"], errors="coerce").fillna(0).astype(int)
     df["costo_unitario"] = pd.to_numeric(df["costo_unitario"], errors="coerce").fillna(0).astype(int)
     df["precio_venta"] = pd.to_numeric(df["precio_venta"], errors="coerce").fillna(0).astype(int)
-    df["ultima_reposicion"] = df["ultima_reposicion"].fillna("Sin registro")
+    df["ultima_reposicion"] = df["ultima_reposicion"].fillna("Sin registro").astype(str)
 
-    # 3. Columnas calculadas para gestión del emprendimiento
     df["valor_costo_total"] = df["stock_actual"] * df["costo_unitario"]
     df["margen_unitario"] = df["precio_venta"] - df["costo_unitario"]
     df["estado"] = df.apply(
         lambda fila: "Crítico" if fila["stock_actual"] <= fila["stock_minimo"] else "Normal",
         axis=1
     )
-    # Sugerencia de reposición: llevar el stock al doble del mínimo si está en estado crítico
     df["sugerencia_compra"] = df.apply(
         lambda fila: max(0, (fila["stock_minimo"] * 2) - fila["stock_actual"]) if fila["estado"] == "Crítico" else 0,
         axis=1
     )
-
     return df
 
-# Encabezado principal
-st.title("Control de Inventario · Emprendimiento de Ropa Orgánica")
-st.markdown("Panel interactivo para monitorear stock, detectar quiebres y generar órdenes de reposición antes de cada feria.")
 
-# Carga de archivo (permite usar el CSV base o subir uno actualizado)
+@st.cache_data
+def leer_csv_inicial(ruta_csv: str) -> pd.DataFrame:
+    return pd.read_csv(ruta_csv)
+
+
 st.sidebar.header("Origen de Datos")
-archivo_subido = st.sidebar.file_uploader("Subir CSV actualizado (opcional)", type=["csv"])
+archivo_subido = st.sidebar.file_uploader("Cargar CSV inicial (opcional)", type=["csv"])
 
 try:
-    if archivo_subido is not None:
-        df = cargar_y_limpiar_datos(archivo_subido)
-    else:
-        df = cargar_y_limpiar_datos("inventario_ropa_organica.csv")
+    origen_actual = archivo_subido.name if archivo_subido is not None else "inventario_ropa_organica.csv"
+    if "origen_datos" not in st.session_state or st.session_state["origen_datos"] != origen_actual:
+        raw_df = leer_csv_inicial(archivo_subido) if archivo_subido is not None else leer_csv_inicial("inventario_ropa_organica.csv")
+        st.session_state["inventario_df"] = calcular_metricas_inventario(raw_df)
+        st.session_state["origen_datos"] = origen_actual
 except FileNotFoundError:
-    st.error("No se encontró el archivo 'inventario_ropa_organica.csv' en la carpeta del proyecto.")
+    st.error("No se encontró el archivo 'inventario_ropa_organica.csv' en el repositorio.")
     st.stop()
 
-# Controles interactivos en barra lateral
+if "inventario_df" not in st.session_state:
+    st.session_state["inventario_df"] = calcular_metricas_inventario(leer_csv_inicial("inventario_ropa_organica.csv"))
+
+df = st.session_state["inventario_df"]
+
+st.title("Control de Inventario · Emprendimiento de Ropa Orgánica")
+st.markdown("Panel interactivo para monitorear stock, sumar ingresos de mercadería y generar órdenes de reposición.")
+
+with st.expander("Agregar stock a un producto existente", expanded=True):
+    opciones_sku = [
+        f"{row['sku']} · {row['producto']} ({row['color']}, Talla {row['talla']}) — Stock: {row['stock_actual']}"
+        for _, row in df.iterrows()
+    ]
+    seleccion_etiqueta = st.selectbox("Selecciona el producto", opciones_sku)
+    indice_sku = opciones_sku.index(seleccion_etiqueta)
+
+    col_cant, col_fecha, col_btn = st.columns([2, 2, 2])
+    with col_cant:
+        unidades_a_sumar = st.number_input("Unidades a agregar", min_value=1, max_value=500, value=5, step=1)
+    with col_fecha:
+        fecha_ingreso = st.text_input("Fecha de reposición", value="2026-12-13")
+    with col_btn:
+        st.write("")
+        st.write("")
+        if st.button("Sumar al stock", type="primary", use_container_width=True):
+            idx_real = df.index[indice_sku]
+            df.loc[idx_real, "stock_actual"] = int(df.loc[idx_real, "stock_actual"]) + int(unidades_a_sumar)
+            df.loc[idx_real, "ultima_reposicion"] = fecha_ingreso.strip() or "2026-12-13"
+            st.session_state["inventario_df"] = calcular_metricas_inventario(df)
+            st.success(f"Se agregaron {unidades_a_sumar} unidades a {df.loc[idx_real, 'sku']}.")
+            st.rerun()
+
 st.sidebar.header("Filtros de Búsqueda")
 
-# Control 1: Filtro por categoría
 categorias = ["Todas"] + sorted(df["categoria"].unique().tolist())
 categoria_sel = st.sidebar.selectbox("Categoría de prenda", categorias)
 
-# Control 2: Filtro por talla
 tallas = ["Todas"] + sorted(df["talla"].unique().tolist())
 talla_sel = st.sidebar.selectbox("Talla", tallas)
 
-# Control 3: Buscador por texto (SKU, producto o color)
 busqueda = st.sidebar.text_input("Buscar por SKU, nombre o color", placeholder="Ej: Lino, RO-005, Arena")
-
-# Control 4: Checkbox de alerta crítica
 solo_criticos = st.sidebar.checkbox("Mostrar solo productos en estado Crítico", value=False)
 
-# Aplicar filtros al DataFrame
-df_filtrado = df.copy()
+if st.sidebar.button("Restablecer cambios de stock", use_container_width=True):
+    raw_reset = leer_csv_inicial(archivo_subido) if archivo_subido is not None else leer_csv_inicial("inventario_ropa_organica.csv")
+    st.session_state["inventario_df"] = calcular_metricas_inventario(raw_reset)
+    st.rerun()
+
+df_actual = st.session_state["inventario_df"]
+df_filtrado = df_actual.copy()
 
 if categoria_sel != "Todas":
     df_filtrado = df_filtrado[df_filtrado["categoria"] == categoria_sel]
@@ -95,7 +121,6 @@ if busqueda.strip():
 if solo_criticos:
     df_filtrado = df_filtrado[df_filtrado["estado"] == "Crítico"]
 
-# Indicadores clave (KPIs)
 col1, col2, col3, col4 = st.columns(4)
 
 total_skus = len(df_filtrado)
@@ -106,9 +131,13 @@ productos_criticos = int((df_filtrado["estado"] == "Crítico").sum())
 col1.metric("Productos (SKU)", total_skus)
 col2.metric("Unidades en Stock", f"{unidades_totales:,}".replace(",", "."))
 col3.metric("Valorización (Costo)", f"${capital_inmovilizado:,}".replace(",", "."))
-col4.metric("Alertas de Reposición", productos_criticos, delta=f"-{productos_criticos} críticos" if productos_criticos > 0 else "OK", delta_color="inverse")
+col4.metric(
+    "Alertas de Reposición",
+    productos_criticos,
+    delta=f"-{productos_criticos} críticos" if productos_criticos > 0 else "OK",
+    delta_color="inverse"
+)
 
-# Sección principal dividida en visualización y resumen de compra
 tab_tabla, tab_grafico, tab_reposicion = st.tabs([
     "Detalle de Inventario",
     "Gráfico de Stock por Categoría",
@@ -125,6 +154,14 @@ with tab_tabla:
         df_filtrado[columnas_vista],
         use_container_width=True,
         hide_index=True
+    )
+
+    csv_descarga = df_actual.to_csv(index=False).encode("utf-8")
+    st.download_button(
+        label="Descargar inventario actualizado (CSV)",
+        data=csv_descarga,
+        file_name="inventario_ropa_organica_actualizado.csv",
+        mime="text/csv"
     )
 
 with tab_grafico:
@@ -162,7 +199,9 @@ with tab_reposicion:
         st.success("No hay prendas en estado crítico bajo los filtros seleccionados.")
     else:
         costo_reposicion_total = int((criticos_df["sugerencia_compra"] * criticos_df["costo_unitario"]).sum())
-        st.write(f"Se detectaron **{len(criticos_df)} SKU** bajo el stock mínimo. Inversión estimada de reposición: **${costo_reposicion_total:,}**.".replace(",", "."))
+        st.write(
+            f"Se detectaron **{len(criticos_df)} SKU** bajo el stock mínimo. Inversión estimada de reposición: **${costo_reposicion_total:,}**.".replace(",", ".")
+        )
 
         lineas_mensaje = ["Hola, necesito cotizar/pedir la siguiente reposición de prendas orgánicas:"]
         for _, row in criticos_df.iterrows():
