@@ -108,4 +108,116 @@ st.sidebar.download_button(
 )
 
 if st.sidebar.button("Restablecer cambios de stock", use_container_width=True):
-    raw_reset = leer_csv
+    raw_reset = leer_csv_inicial(archivo_subido) if archivo_subido is not None else leer_csv_inicial("inventario_ropa_organica.csv")
+    st.session_state["inventario_df"] = calcular_metricas_inventario(raw_reset)
+    st.rerun()
+
+df_filtrado = df_actual.copy()
+
+if categoria_sel != "Todas":
+    df_filtrado = df_filtrado[df_filtrado["categoria"] == categoria_sel]
+
+if talla_sel != "Todas":
+    df_filtrado = df_filtrado[df_filtrado["talla"] == talla_sel]
+
+if busqueda.strip():
+    termino = busqueda.strip().lower()
+    df_filtrado = df_filtrado[
+        df_filtrado["sku"].str.lower().str.contains(termino) |
+        df_filtrado["producto"].str.lower().str.contains(termino) |
+        df_filtrado["color"].str.lower().str.contains(termino)
+    ]
+
+if solo_criticos:
+    df_filtrado = df_filtrado[df_filtrado["estado"] == "Crítico"]
+
+col1, col2, col3, col4 = st.columns(4)
+
+total_skus = len(df_filtrado)
+unidades_totales = int(df_filtrado["stock_actual"].sum())
+capital_inmovilizado = int(df_filtrado["valor_costo_total"].sum())
+productos_criticos = int((df_filtrado["estado"] == "Crítico").sum())
+
+col1.metric("Productos (SKU)", total_skus)
+col2.metric("Unidades en Stock", f"{unidades_totales:,}".replace(",", "."))
+col3.metric("Valorización (Costo)", f"${capital_inmovilizado:,}".replace(",", "."))
+col4.metric(
+    "Alertas de Reposición",
+    productos_criticos,
+    delta=f"-{productos_criticos} críticos" if productos_criticos > 0 else "OK",
+    delta_color="inverse"
+)
+
+tab_tabla, tab_grafico, tab_reposicion = st.tabs([
+    "Detalle de Inventario",
+    "Gráfico de Stock por Categoría",
+    "Orden de Reposición (WhatsApp)"
+])
+
+with tab_tabla:
+    st.subheader("Listado de Productos Filtrados")
+    columnas_vista = [
+        "sku", "producto", "categoria", "color", "talla",
+        "stock_actual", "stock_minimo", "estado", "costo_unitario", "precio_venta", "ultima_reposicion"
+    ]
+    st.dataframe(
+        df_filtrado[columnas_vista],
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.download_button(
+        label="Descargar CSV completo con cambios actuales",
+        data=csv_trabajo_bytes,
+        file_name="inventario_ropa_organica_actualizado.csv",
+        mime="text/csv"
+    )
+
+with tab_grafico:
+    st.subheader("Comparación de Stock Actual vs. Stock Mínimo por Categoría")
+    if df_filtrado.empty:
+        st.info("No hay datos para graficar con los filtros actuales.")
+    else:
+        resumen_cat = df_filtrado.groupby("categoria", as_index=False)[["stock_actual", "stock_minimo"]].sum()
+        resumen_largo = resumen_cat.melt(
+            id_vars="categoria",
+            value_vars=["stock_actual", "stock_minimo"],
+            var_name="Tipo",
+            value_name="Unidades"
+        )
+        resumen_largo["Tipo"] = resumen_largo["Tipo"].replace({
+            "stock_actual": "Stock Actual",
+            "stock_minimo": "Stock Mínimo Requerido"
+        })
+
+        grafico = alt.Chart(resumen_largo).mark_bar().encode(
+            x=alt.X("categoria:N", title="Categoría"),
+            y=alt.Y("Unidades:Q", title="Unidades"),
+            color=alt.Color("Tipo:N", scale=alt.Scale(range=["#2e7d32", "#d97706"]), title="Indicador"),
+            xOffset="Tipo:N",
+            tooltip=["categoria", "Tipo", "Unidades"]
+        ).properties(height=380)
+
+        st.altair_chart(grafico, use_container_width=True)
+
+with tab_reposicion:
+    st.subheader("Generador de Pedido para Taller / Proveedor")
+    criticos_df = df_filtrado[df_filtrado["estado"] == "Crítico"]
+
+    if criticos_df.empty:
+        st.success("No hay prendas en estado crítico bajo los filtros seleccionados.")
+    else:
+        costo_reposicion_total = int((criticos_df["sugerencia_compra"] * criticos_df["costo_unitario"]).sum())
+        st.write(
+            f"Se detectaron **{len(criticos_df)} SKU** bajo el stock mínimo. Inversión estimada de reposición: **${costo_reposicion_total:,}**.".replace(",", ".")
+        )
+
+        lineas_mensaje = ["Hola, necesito cotizar/pedir la siguiente reposición de prendas orgánicas:"]
+        for _, row in criticos_df.iterrows():
+            lineas_mensaje.append(
+                f"- [{row['sku']}] {row['producto']} ({row['color']}, Talla {row['talla']}): {row['sugerencia_compra']} unid."
+            )
+        lineas_mensaje.append(f"Total estimado al costo: ${costo_reposicion_total:,}".replace(",", "."))
+
+        mensaje_final = "\n".join(lineas_mensaje)
+        st.text_area("Mensaje listo para copiar y enviar:", value=mensaje_final, height=220)
