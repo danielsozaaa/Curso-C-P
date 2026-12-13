@@ -1,0 +1,49 @@
+sku,producto,categoria,color,talla,stock_actual,stock_minimo,costo_unitario,precio_venta,ultima_reposicion
+RO-001,Polera Básica Algodón Pima,Poleras,Blanco Crudo,S,14.0,6,6500,14990,2026-11-28
+RO-002,Polera Básica Algodón Pima,Poleras,Blanco Crudo,M,18.0,8,6500,14990,2026-11-28
+RO-003,Polera Básica Algodón Pima, poleras ,Blanco Crudo,L,5.0,6,6500,14990,2026-11-15
+RO-004,Polera Básica Algodón Pima,Poleras,Verde Oliva,S,9.0,5,6800,15990,2026-11-28
+RO-005,Polera Básica Algodón Pima,Poleras,Verde Oliva,M,4.0,6,6800,15990,2026-11-10
+RO-006,Polera Básica Algodón Pima,Poleras,Terracota,M,11.0,5,6800,15990,2026-12-01
+RO-007,Polera Oversize Cáñamo,Poleras,Arena,M,7.0,4,8200,18990,2026-11-22
+RO-008,Polera Oversize Cáñamo,Poleras,Arena,L,,4,8200,18990,2026-11-05
+RO-009,Polera Manga Larga Bambú,Poleras,Carbón,S,8.0,4,7900,17990,2026-11-25
+RO-010,Polera Manga Larga Bambú,Poleras,Carbón,M,12.0,5,7900,17990,2026-11-25
+RO-011,Polerón Canguro Algodón Orgánico,Polerones,Gris Melange,M,6.0,4,14500,32990,2026-11-20
+RO-012,Polerón Canguro Algodón Orgánico,POLERONES,Gris Melange,L,3.0,4,14500,32990,2026-11-02
+RO-013,Polerón Cuello Redondo Teñido Natural,Polerones,Índigo,S,5.0,3,13800,29990,2026-11-18
+RO-014,Polerón Cuello Redondo Teñido Natural,Polerones,Índigo,M,9.0,4,13800,29990,2026-11-18
+RO-015,Polerón Medio Cierre Cáñamo,Polerones,Avena,M,2.0,3,16200,35990,2026-10-29
+RO-016,Polerón Medio Cierre Cáñamo,Polerones,Avena,L,6.0,3,16200,35990,2026-11-26
+RO-017,Pantalón Lino Orgánico Recto,Pantalones,Crudo,38,7.0,4,15500,34990,2026-11-24
+RO-018,Pantalón Lino Orgánico Recto,Pantalones,Crudo,40,3.0,4,15500,34990,2026-11-12
+RO-019,Pantalón Lino Orgánico Recto,Pantalones, negro mineral,40,8.0,4,15500,34990,2026-11-24
+RO-020,Pantalón Lino Orgánico Recto,Pantalones,Negro Mineral,42,5.0,3,15500,34990,2026-11-19
+RO-021,Jogger Algodón Reciclado,Pantalones,Verde Musgo,M,10.0,5,12900,27990,2026-12-02
+RO-022,Jogger Algodón Reciclado,Pantalones,Verde Musgo,L,4.0,5,12900,27990,2026-11-14
+RO-023,Short Lino y Algodón,Pantalones,Arena,M,13.0,5,9800,21990,2026-12-03
+RO-024,Short Lino y Algodón,Pantalones,Terracota,L,6.0,4,9800,21990,2026-11-29
+RO-025,Camisa Lino Botones Coco,Camisas,Blanco Hueso,M,7.0,4,13500,29990,2026-11-27
+RO-026,Camisa Lino Botones Coco,Camisas,Blanco Hueso,L,,4,13500,29990,2026-11-08
+RO-027,Camisa Manga Corta Cáñamo,Camisas,Celeste Tierra,M,8.0,4,12200,26990,2026-12-01
+RO-028,Camisa Manga Corta Cáñamo,Camisas,Mostaza Natural,L,5.0,3,12200,26990,2026-11-21
+RO-029,Vestido Midi Lino Orgánico,Vestidos,Ocre,S,4.0,3,16800,36990,2026-11-25
+RO-030,Vestido Midi Lino Orgánico,Vestidos,Ocre,M,2.0,3,16800,36990,2026-11-11
+RO-031,Vestido Tirantes Algodón Pima,Vestidos,Negro Mineral,S,6.0,3,13900,29990,2026-11-30
+RO-032,Vestido Tirantes Algodón Pima,Vestidos,Negro Mineral,M,7.0,3,13900,29990,2026-11-30
+RO-033,Falda Cruzada Lino,Vestidos,Crudo,M,5.0,3,12500,27990,2026-11-23
+RO-034,Top Deportivo Fibra de Bambú,Ropa Interior,Palo Rosa,S,15.0,6,5200,12990,2026-12-04
+RO-035,Top Deportivo Fibra de Bambú,Ropa Interior,Palo Rosa,M,12.0,6,5200,12990,2026-12-04
+RO-036,Top Deportivo Fibra de Bambú,Ropa Interior,Negro Mineral,M,4.0,6,5200,12990,2026-11-17
+RO-037,Pack 3 Calcetines Bambú,Ropa Interior,Surtido Tierra,Única,22.0,10,3400,8990,2026-12-05
+RO-038,Pack 3 Calcetines Algodón Orgánico,Ropa Interior,Blanco Crudo,Única,8.0,10,3200,7990,2026-11-16
+RO-039,Bóxer Algodón Orgánico,Ropa Interior,Gris Melange,M,11.0,5,4500,10990,2026-11-29
+RO-040,Bóxer Algodón Orgánico,Ropa Interior,Carbón,L,3.0,5,4500,10990,2026-11-12
+RO-041,Bolso Tote Algodón Crudo 300g,Accesorios,Crudo,Única,25.0,10,2800,6990,2026-12-05
+RO-042,Bolso Tote Estampado Botánico,Accesorios,Verde Oliva,Única,7.0,8,3500,8990,2026-11-19
+RO-043,Jockey Cáñamo y Algodón,Accesorios,Arena,Única,9.0,5,5900,13990,2026-11-27
+RO-044,Jockey Cáñamo y Algodón,Accesorios,Terracota,Única,3.0,5,5900,13990,
+RO-045,Pañuelo Lino Teñido Botánico,Accesorios,Índigo,Única,6.0,4,4800,11990,2026-11-24
+RO-046,Gorro Tejido Algodón Orgánico,Accesorios,Carbón,Única,10.0,4,4900,11990,2026-11-28
+RO-047,Neceser Lona Cáñamo,Accesorios,Avena,Única,2.0,5,3600,8990,2026-11-04
+RO-048,Scrunchie Lino Reutilizado (Pack 2),Accesorios,Surtido,Única,19.0,8,1500,4500,2026-12-03
